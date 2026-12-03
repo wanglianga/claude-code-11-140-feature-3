@@ -24,9 +24,11 @@ import { Toolbar } from './ui/Toolbar';
 import { Viewport, type GeometryStatsInfo } from './ui/Viewport';
 import { SectionPanel } from './ui/SectionPanel';
 import { HistoryPanel, StatsPanel } from './ui/Panels';
+import { SmoothPanel } from './ui/SmoothPanel';
+import { useSmoothDraft } from './ui/useSmoothDraft';
 import { BenchModal, HelpModal, ProjectsModal, ToastStack, type ToastItem } from './ui/Overlays';
 
-type RightTab = 'section' | 'history' | 'stats';
+type RightTab = 'section' | 'smooth' | 'history' | 'stats';
 type ModalKind = 'projects' | 'bench' | 'help' | null;
 
 const TOOL_KEY_MAP: Record<string, ToolId> = {
@@ -77,6 +79,8 @@ export function App() {
   const dismissToast = useCallback((id: number) => {
     setToasts((ts) => ts.filter((t) => t.id !== id));
   }, []);
+
+  const smooth = useSmoothDraft(controller, pushToast);
 
   // ---- autosave (debounced; always serialises the LATEST volume) ----
   const scheduleSave = useCallback((c: ProjectController) => {
@@ -418,6 +422,10 @@ export function App() {
             tool={tool}
             sphereRadius={radius}
             sectionPlane={sectionPlane}
+            shellMesh={smooth.shell?.mesh ?? null}
+            shellColor={smooth.shell?.color ?? controller.draftSpec.color}
+            viewMode={smooth.viewMode}
+            showNormals={smooth.showNormals}
             onGeometryStats={setGeo}
             onToast={pushToast}
           />
@@ -426,6 +434,9 @@ export function App() {
           <div className="right-tabs">
             <button className={rightTab === 'section' ? 'rtab active' : 'rtab'} onClick={() => setRightTab('section')}>
               逐层截面
+            </button>
+            <button className={rightTab === 'smooth' ? 'rtab active' : 'rtab'} onClick={() => setRightTab('smooth')}>
+              平滑曲面
             </button>
             <button className={rightTab === 'history' ? 'rtab active' : 'rtab'} onClick={() => setRightTab('history')}>
               历史 {controller.history.depth > 0 ? `(${controller.history.depth})` : ''}
@@ -444,6 +455,34 @@ export function App() {
                 onLayerChange={setLayer}
                 showPlane={showPlane}
                 onShowPlaneChange={setShowPlane}
+                shellMesh={smooth.shell?.mesh ?? null}
+                shellQ={smooth.shell?.q ?? null}
+                shellFieldVersion={smooth.shell?.fieldVersion ?? null}
+              />
+            )}
+            {rightTab === 'smooth' && (
+              <SmoothPanel
+                controller={controller}
+                service={smooth.service}
+                status={smooth.status}
+                statusMessage={smooth.statusMessage}
+                progress={smooth.progress}
+                shell={smooth.shell}
+                diagnostics={smooth.diagnostics}
+                viewMode={smooth.viewMode}
+                setViewMode={smooth.setViewMode}
+                showNormals={smooth.showNormals}
+                setShowNormals={smooth.setShowNormals}
+                sceneReports={smooth.sceneReports}
+                scenesRunning={smooth.scenesRunning}
+                runScenes={smooth.runScenes}
+                setEnabled={smooth.setEnabled}
+                setQ={smooth.setQ}
+                undoQ={smooth.undoQ}
+                cancelGeneration={smooth.cancelGeneration}
+                setShellColor={smooth.setShellColor}
+                qHistoryDepth={smooth.qHistoryDepth}
+                onToast={pushToast}
               />
             )}
             {rightTab === 'history' && <HistoryPanel controller={controller} />}

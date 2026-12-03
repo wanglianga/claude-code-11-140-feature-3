@@ -15,8 +15,9 @@ import {
   mergeDiffs,
 } from '../core/ops';
 import { boxBoundsFromCells, cellCenter, keyOf } from '../core/coords';
-import { VoxelRenderer } from '../webgl/renderer';
+import { VoxelRenderer, type DraftViewMode } from '../webgl/renderer';
 import type { OverlayState } from '../webgl/overlayGeometry';
+import type { IsoMesh } from '../core/isosurface';
 import type { Coord3, PickResult, SliceAxis, ToolId } from '../core/types';
 
 export interface GeometryStatsInfo {
@@ -31,6 +32,10 @@ interface ViewportProps {
   tool: ToolId;
   sphereRadius: number;
   sectionPlane: { axis: SliceAxis; layer: number; size: number } | null;
+  shellMesh: IsoMesh | null;
+  shellColor: [number, number, number];
+  viewMode: DraftViewMode;
+  showNormals: boolean;
   onGeometryStats?: (g: GeometryStatsInfo) => void;
   onToast: (message: string, kind?: 'info' | 'error' | 'success') => void;
 }
@@ -93,7 +98,18 @@ function clampCellToDomain(size: number, c: Coord3): Coord3 {
 }
 
 export function Viewport(props: ViewportProps) {
-  const { controller, tool, sphereRadius, sectionPlane, onGeometryStats, onToast } = props;
+  const {
+    controller,
+    tool,
+    sphereRadius,
+    sectionPlane,
+    shellMesh,
+    shellColor,
+    viewMode,
+    showNormals,
+    onGeometryStats,
+    onToast,
+  } = props;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<VoxelRenderer | null>(null);
   const camRef = useRef<OrbitCamera>(createDefaultCamera(controller.doc.domain.size));
@@ -161,6 +177,21 @@ export function Viewport(props: ViewportProps) {
     applyOverlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controller, controller.uiTick]);
+
+  // ---- push the independent smooth-draft shell (own colour, same field/q) ----
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    renderer.setShellMesh(shellMesh, shellColor);
+  }, [shellMesh, shellColor]);
+
+  useEffect(() => {
+    rendererRef.current?.setViewMode(viewMode);
+  }, [viewMode]);
+
+  useEffect(() => {
+    rendererRef.current?.setShowNormals(showNormals);
+  }, [showNormals]);
 
   // ---- reset the orbit camera only when the project instance is replaced ----
   useEffect(() => {
@@ -520,6 +551,13 @@ export function Viewport(props: ViewportProps) {
         )}
       </div>
       <div className="viewport-legend">左键编辑 · 右键/Shift+左键/视角工具 旋转 · 滚轮缩放</div>
+      {viewMode === 'split' && shellMesh && (
+        <>
+          <div className="split-label split-left">原体素（外露面）</div>
+          <div className="split-label split-right">平滑曲面稿（同场同 q）</div>
+          <div className="split-divider" />
+        </>
+      )}
     </div>
   );
 }

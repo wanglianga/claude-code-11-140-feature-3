@@ -85,7 +85,7 @@ try {
   const hudText = await page.locator('.viewport-hud').textContent();
   check('click produces pick HUD', /格 \([-\d, ]+\)/.test(hudText ?? ''), hudText?.replace(/\s+/g, ' ').slice(0, 160));
 
-  const historyTab = page.locator('.right-tabs .rtab').nth(1);
+  const historyTab = page.locator('.right-tabs .rtab', { hasText: '历史' });
   await historyTab.click();
   await page.waitForTimeout(200);
   const historyItems = page.locator('.history-item');
@@ -106,7 +106,7 @@ try {
   check('Ctrl+Shift+Z restores entry', (await page.locator('.history-item').count()) === 1);
 
   // ---- section canvas shows real materials ----
-  await page.locator('.right-tabs .rtab').nth(0).click();
+  await page.locator('.right-tabs .rtab', { hasText: '逐层截面' }).click();
   await page.waitForTimeout(800);
   const section = await page.evaluate(() => {
     const c = document.querySelector('.section-canvas');
@@ -168,7 +168,7 @@ try {
   const restoredName = await page.locator('.statusbar .name-chip').textContent();
   check('reload restores tunnel project', (restoredName ?? '').includes('隧道示范'), restoredName ?? '');
 
-  await page.locator('.right-tabs .rtab').nth(2).click(); // 结构/代价
+  await page.locator('.right-tabs .rtab', { hasText: '结构 / 代价' }).click();
   await page.waitForTimeout(300);
   const occupiedText = await page
     .locator('.stat-item', { hasText: '占用格（非空）' })
@@ -182,7 +182,7 @@ try {
   await page.screenshot({ path: join(shotDir, '04-reloaded-stats.png') });
 
   // ---- in-app 128 benchmark ----
-  await page.locator('.right-tabs .rtab').nth(0).click();
+  await page.locator('.right-tabs .rtab', { hasText: '逐层截面' }).click();
   const sampleMenu = page.locator('.top-actions .menu').nth(1);
   await sampleMenu.locator('.top-btn').click();
   await page.waitForTimeout(150);

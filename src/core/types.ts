@@ -137,6 +137,23 @@ export interface ProjectDoc {
     encoding: 'octree-v1';
     root: SerialNode;
   };
+  /**
+   * Optional smooth-surface draft definition. Only the generation parameters
+   * (threshold q, shell colour, kernel/tetra scheme) are persisted — never the
+   * approximated triangles. On reopen the scalar field and mesh are recomputed
+   * from the source occupancy, so the draft can never overwrite the project.
+   */
+  smoothDraft?: {
+    enabled: boolean;
+    q: number;
+    color: [number, number, number];
+    kernel: string;
+    kernelOffsets: [-1, 0, 1];
+    kernelWeights: [0.25, 0.5, 0.25];
+    haloLayers: 2;
+    tetraScheme: string;
+    fieldVersion: number;
+  };
   /** FNV-1a-ish checksum over all S^3 material bytes in canonical key order. */
   checksum: number;
   revision: number;

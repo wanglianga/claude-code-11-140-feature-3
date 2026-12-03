@@ -1,6 +1,7 @@
 import { History, cloneSelection } from './history';
 import { OctreeVolume } from './octree';
 import { docFromVolume, parseAndBuild, DEFAULT_MATERIALS } from './project';
+import { defaultDraftSpec, type SmoothDraftSpec } from './smoothSpec';
 import type {
   Diff,
   EditKind,
@@ -23,6 +24,8 @@ export class ProjectController {
   readonly history = new History();
   selection: Selection | null = null;
   activeMaterialId: number;
+  /** Triangle-free smooth draft definition (q, colour, kernel/tetra scheme). */
+  draftSpec: SmoothDraftSpec = defaultDraftSpec();
   saveState: SaveState = 'idle';
   saveMessage = '';
   lastSavedAt: number | null = null;
@@ -40,6 +43,19 @@ export class ProjectController {
     this.doc = doc;
     this.vol = vol;
     this.activeMaterialId = doc.materials[0]?.id ?? DEFAULT_MATERIALS[0].id;
+    if (doc.smoothDraft) {
+      this.draftSpec = {
+        enabled: doc.smoothDraft.enabled,
+        q: doc.smoothDraft.q,
+        color: [doc.smoothDraft.color[0], doc.smoothDraft.color[1], doc.smoothDraft.color[2]],
+        kernel: doc.smoothDraft.kernel as SmoothDraftSpec['kernel'],
+        kernelOffsets: [-1, 0, 1],
+        kernelWeights: [0.25, 0.5, 0.25],
+        haloLayers: 2,
+        tetraScheme: doc.smoothDraft.tetraScheme as SmoothDraftSpec['tetraScheme'],
+        fieldVersion: doc.smoothDraft.fieldVersion,
+      };
+    }
   }
 
   static createEmpty(size: 32 | 64 | 128, name: string): ProjectController {
@@ -82,6 +98,18 @@ export class ProjectController {
     this.emit();
     this.onDirty?.();
     return def;
+  }
+
+  /**
+   * Patch the smooth-draft definition. Threshold/colour edits deliberately do
+   * NOT bump volumeVersion: q never changes the source volume or f, and the
+   * shell colour is independent of the material table. They do mark the
+   * project dirty so autosave persists the new definition.
+   */
+  updateDraftSpec(patch: Partial<SmoothDraftSpec>): void {
+    this.draftSpec = { ...this.draftSpec, ...patch };
+    this.emit();
+    this.onDirty?.();
   }
 
   setSelection(sel: Selection | null): void {
@@ -139,6 +167,19 @@ export class ProjectController {
     this.history.clear();
     this.selection = null;
     this.activeMaterialId = doc.materials[0]?.id ?? DEFAULT_MATERIALS[0].id;
+    this.draftSpec = doc.smoothDraft
+      ? {
+          enabled: doc.smoothDraft.enabled,
+          q: doc.smoothDraft.q,
+          color: [doc.smoothDraft.color[0], doc.smoothDraft.color[1], doc.smoothDraft.color[2]],
+          kernel: doc.smoothDraft.kernel as SmoothDraftSpec['kernel'],
+          kernelOffsets: [-1, 0, 1],
+          kernelWeights: [0.25, 0.5, 0.25],
+          haloLayers: 2,
+          tetraScheme: doc.smoothDraft.tetraScheme as SmoothDraftSpec['tetraScheme'],
+          fieldVersion: doc.smoothDraft.fieldVersion,
+        }
+      : defaultDraftSpec();
     this.saveState = 'idle';
     this.saveMessage = '';
     this.lastSavedAt = null;
@@ -161,6 +202,7 @@ export class ProjectController {
       name: this.doc.name,
       revision: this.history.version || this.doc.revision,
       createdAt: this.doc.createdAt,
+      draftSpec: this.draftSpec,
     });
   }
 

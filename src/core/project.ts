@@ -1,5 +1,6 @@
 import { OctreeVolume, ProjectImportError } from './octree';
 import { fnv1a32 } from './coords';
+import { validateDraftSpec, type SmoothDraftSpec } from './smoothDraft';
 import type {
   DomainSize,
   MaterialDef,
@@ -38,10 +39,10 @@ export function newProjectId(): string {
 export function docFromVolume(
   vol: OctreeVolume,
   materials: MaterialDef[],
-  meta: { id?: string; name: string; revision?: number; createdAt?: string },
+  meta: { id?: string; name: string; revision?: number; createdAt?: string; draftSpec?: import('./smoothSpec').SmoothDraftSpec | null },
 ): ProjectDoc {
   const now = new Date().toISOString();
-  return {
+  const doc: ProjectDoc = {
     format: FORMAT_ID,
     formatVersion: FORMAT_VERSION,
     id: meta.id ?? newProjectId(),
@@ -59,6 +60,21 @@ export function docFromVolume(
     createdAt: meta.createdAt ?? now,
     updatedAt: now,
   };
+  if (meta.draftSpec) {
+    // Store a plain, triangle-free definition copy.
+    doc.smoothDraft = {
+      enabled: meta.draftSpec.enabled,
+      q: meta.draftSpec.q,
+      color: [meta.draftSpec.color[0], meta.draftSpec.color[1], meta.draftSpec.color[2]],
+      kernel: meta.draftSpec.kernel,
+      kernelOffsets: [-1, 0, 1],
+      kernelWeights: [0.25, 0.5, 0.25],
+      haloLayers: 2,
+      tetraScheme: meta.draftSpec.tetraScheme,
+      fieldVersion: meta.draftSpec.fieldVersion,
+    };
+  }
+  return doc;
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -179,6 +195,17 @@ export function parseAndBuild(raw: unknown): { doc: ProjectDoc; volume: OctreeVo
     throw new ProjectImportError('缺少工程名称', 'name');
   }
 
+  // Optional smooth-surface draft: validate the triangle-free definition. A
+  // malformed draft rejects the whole import rather than silently dropping it.
+  let draftSpec: SmoothDraftSpec | null = null;
+  if (raw.smoothDraft !== undefined) {
+    try {
+      draftSpec = validateDraftSpec(raw.smoothDraft, 'smoothDraft');
+    } catch (e) {
+      throw new ProjectImportError((e as Error).message, 'smoothDraft');
+    }
+  }
+
   const doc: ProjectDoc = {
     format: FORMAT_ID,
     formatVersion: FORMAT_VERSION,
@@ -196,6 +223,19 @@ export function parseAndBuild(raw: unknown): { doc: ProjectDoc; volume: OctreeVo
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
   };
+  if (draftSpec) {
+    doc.smoothDraft = {
+      enabled: draftSpec.enabled,
+      q: draftSpec.q,
+      color: [draftSpec.color[0], draftSpec.color[1], draftSpec.color[2]],
+      kernel: draftSpec.kernel,
+      kernelOffsets: [-1, 0, 1],
+      kernelWeights: [0.25, 0.5, 0.25],
+      haloLayers: 2,
+      tetraScheme: draftSpec.tetraScheme,
+      fieldVersion: draftSpec.fieldVersion,
+    };
+  }
   return { doc, volume };
 }
 

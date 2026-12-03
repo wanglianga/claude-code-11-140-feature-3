@@ -1274,3 +1274,160 @@ code {
     font-size: 11.5px;
   }
 }
+
+/* ---- smooth surface draft ---- */
+.smooth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.draft-enable {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.draft-note {
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+.q-slider {
+  width: 100%;
+  margin: 8px 0;
+}
+.q-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.draft-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.progress-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-4);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.15s ease;
+}
+.draft-status {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--bg-3);
+  border: 1px solid var(--border-soft);
+}
+.draft-status.status-building {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.draft-status.status-ready {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--good);
+}
+.draft-status.status-rejected {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: var(--bad);
+}
+.draft-status.status-cancelled {
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.color-swatch-name {
+  font-weight: 600;
+  font-size: 12px;
+}
+.prop-info,
+.scene-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.55;
+}
+.scene-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.scene-item {
+  border: 1px solid var(--border-soft);
+  background: var(--bg-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.scene-item.rejected {
+  border-color: rgba(248, 113, 113, 0.5);
+}
+.scene-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.scene-tag.reject {
+  font-size: 10px;
+  color: var(--bad);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.scene-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.scene-err {
+  font-size: 11px;
+  color: var(--bad);
+  margin-top: 4px;
+}
+
+/* split viewport labels */
+.split-label {
+  position: absolute;
+  top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-2);
+  background: rgba(10, 15, 25, 0.62);
+  padding: 4px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 5;
+}
+.split-left {
+  left: 16px;
+}
+.split-right {
+  right: 16px;
+  color: #67e8f9;
+}
+.split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(125, 211, 252, 0.35);
+  pointer-events: none;
+  z-index: 4;
+}
